@@ -43,10 +43,18 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
         oracle_password=app.config.get("DB_PASSWORD", ""),
         oracle_dsn=app.config.get("DB_DSN", ""),
         sqlite_path=app.config.get("SQLITE_PATH", "instance/apexdrive_demo.db"),
+        reprobe_interval=60.0,
+        on_sqlite_fallback=ensure_sqlite_ready,
     )
 
     if app.db.backend == "sqlite":
         ensure_sqlite_ready(app.db)
+
+    @app.before_request
+    def refresh_db_backend_on_request() -> None:
+        if request.endpoint == "static" or request.path.startswith("/static/"):
+            return
+        app.db.refresh_backend()
 
     @app.before_request
     def verify_csrf_on_post() -> None:

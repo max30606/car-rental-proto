@@ -7,7 +7,9 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 import sqlite3
-from typing import Any, Iterator
+import threading
+import time
+from typing import Any, Callable, Iterator
 
 try:
     import oracledb
@@ -25,6 +27,8 @@ class DatabaseManager:
         oracle_password: str = "",
         oracle_dsn: str = "",
         sqlite_path: str = "instance/apexdrive_demo.db",
+        reprobe_interval: float = 60.0,
+        on_sqlite_fallback: Callable[["DatabaseManager"], None] | None = None,
     ) -> None:
         normalized_mode = (mode or "auto").strip().lower()
         if normalized_mode not in {"auto", "oracle", "sqlite"}:
@@ -35,6 +39,10 @@ class DatabaseManager:
         self.oracle_password = oracle_password or ""
         self.oracle_dsn = oracle_dsn or ""
         self.sqlite_path = sqlite_path or "instance/apexdrive_demo.db"
+        self.reprobe_interval = float(reprobe_interval)
+        self._on_sqlite_fallback = on_sqlite_fallback
+        self._probe_lock = threading.Lock()
+        self._last_probe_at = time.monotonic()
         self.fallback_reason: str | None = None
 
         if normalized_mode == "sqlite":
@@ -54,7 +62,36 @@ class DatabaseManager:
                 self.label = "SQLite Demo"
                 self.fallback_reason = str(exc)
 
-    def _probe_oracle(self, timeout: int = 3) -> None:
+    def refresh_backend(self, force: bool = False) -> str:
+        """In auto mode, re-probe Oracle at most once per reprobe_interval seconds."""
+        if self.mode != "auto":
+            return self.backend
+
+        now = time.monotonic()
+        if not force and (now - self._last_probe_at) < self.reprobe_interval:
+            return self.backend
+
+        with self._probe_lock:
+            now = time.monotonic()
+            if not force and (now - self._last_probe_at) < self.reprobe_interval:
+                return self.backend
+
+            self._last_probe_at = now
+            try:
+                self._probe_oracle(timeout=1.5)
+                self.backend = "oracle"
+                self.label = "Oracle 19c Live"
+                self.fallback_reason = None
+            except Exception as exc:
+                self.backend = "sqlite"
+                self.label = "SQLite Demo"
+                self.fallback_reason = str(exc)
+                if self._on_sqlite_fallback is not None:
+                    self._on_sqlite_fallback(self)
+
+        return self.backend
+
+    def _probe_oracle(self, timeout: float = 3.0) -> None:
         if oracledb is None:
             raise RuntimeError("oracledb driver is not installed")
         if not (self.oracle_user and self.oracle_password and self.oracle_dsn):

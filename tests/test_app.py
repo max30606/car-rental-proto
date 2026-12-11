@@ -7,6 +7,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from app import create_app
 from app.db.connection import DatabaseManager
@@ -131,6 +132,49 @@ class TestMigrationsAndSeed(ApexDriveTestBase):
         self.assertEqual(newark["car_count"], 4)
         self.assertEqual(newark["available_car_count"], 3)
         self.assertEqual(newark["staff_count"], 2)
+
+    def test_auto_mode_circuit_breaker_reprobes_every_60_seconds(self) -> None:
+        """Auto mode falls back to SQLite and re-probes Oracle once per 60s interval."""
+        fallback_calls: list[str] = []
+        now = [100.0]
+
+        def fake_monotonic() -> float:
+            return now[0]
+
+        with patch("app.db.connection.time.monotonic", side_effect=fake_monotonic), patch.object(
+            DatabaseManager, "_probe_oracle", side_effect=OSError("VPN unreachable")
+        ) as mock_probe:
+            db = DatabaseManager(
+                mode="auto",
+                sqlite_path=self.db_path,
+                reprobe_interval=60.0,
+                on_sqlite_fallback=lambda mgr: fallback_calls.append(mgr.backend),
+            )
+            self.assertEqual(db.backend, "sqlite")
+            self.assertEqual(mock_probe.call_count, 1)
+
+            # Within 60s window: should NOT re-probe Oracle
+            now[0] = 130.0
+            self.assertEqual(db.refresh_backend(), "sqlite")
+            self.assertEqual(mock_probe.call_count, 1)
+
+            # After 60s when VPN reconnects: switches live to Oracle
+            now[0] = 161.0
+            mock_probe.side_effect = None
+            mock_probe.return_value = None
+            self.assertEqual(db.refresh_backend(), "oracle")
+            self.assertEqual(db.label, "Oracle 19c Live")
+            self.assertIsNone(db.fallback_reason)
+            self.assertEqual(mock_probe.call_count, 2)
+
+            # After another 60s when VPN drops: falls back to SQLite and invokes hook
+            now[0] = 222.0
+            mock_probe.side_effect = OSError("VPN disconnected")
+            self.assertEqual(db.refresh_backend(), "sqlite")
+            self.assertEqual(db.label, "SQLite Demo")
+            self.assertIn("VPN disconnected", db.fallback_reason or "")
+            self.assertEqual(fallback_calls, ["sqlite"])
+            self.assertEqual(mock_probe.call_count, 3)
 
 
 class TestAuthAndSecurity(ApexDriveTestBase):
