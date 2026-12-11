@@ -397,8 +397,8 @@ img {
   z-index: 1;
   width: 100%;
   max-width: none;
-  height: clamp(380px, 48vw, 580px);
-  min-height: 380px;
+  height: clamp(340px, 42vw, 500px);
+  min-height: 340px;
   margin: 0 0 0.75rem;
   cursor: grab;
   user-select: none;
@@ -413,7 +413,7 @@ img {
     padding: 2rem 0 2.25rem;
   }
   #hero-car-stage {
-    height: 380px;
+    height: 340px;
     margin: -0.25rem 0 0.75rem;
   }
 }

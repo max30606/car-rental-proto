@@ -231,9 +231,9 @@ function initShowroom() {
     const tanHalfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const tanHalfH = tanHalfV * safeAspect;
     const projHalfV = 2.42 * Math.cos(polarAngle) + 0.85 * Math.sin(polarAngle);
-    const distV = (projHalfV / tanHalfV) * 1.14;
-    const distH = (2.38 / tanHalfH) * 1.1;
-    return Math.max(5.05, distV, distH);
+    const distV = (projHalfV / tanHalfV) * 1.18;
+    const distH = (2.38 / tanHalfH) * 1.18;
+    return Math.max(6.0, distV, distH);
   }
 
   const orbitDir = new THREE.Vector3();
