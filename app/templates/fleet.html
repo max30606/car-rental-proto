@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Fleet | ApexDrive{% endblock %}
+
+{% block content %}
+<div class="studio-header">
+  <div class="container">
+    <h1>Explore the fleet.</h1>
+    <p>Filter live availability across our five New Jersey locations by class, daily rate, or keyword.</p>
+  </div>
+</div>
+
+<div class="container">
+  <form method="get" action="{{ url_for('public.fleet') }}" class="filter-panel" id="fleet-filter-form">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="filter-search" class="form-label">Search</label>
+        <input
+          type="text"
+          id="filter-search"
+          name="search"
+          class="form-control"
+          value="{{ filters.search }}"
+          placeholder="Brand, model, plate, city..."
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="filter-category" class="form-label">Category</label>
+        <select id="filter-category" name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in filter_options.categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filter-branch" class="form-label">Location</label>
+        <select id="filter-branch" name="branch_id" class="form-select">
+          <option value="">All Locations</option>
+          {% for branch in branches %}
+            <option value="{{ branch.branch_id }}" {% if filters.branch_id == branch.branch_id|string %}selected{% endif %}>
+              {{ branch.branch_city }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filter-status" class="form-label">Status</label>
+        <select id="filter-status" name="status" class="form-select">
+          <option value="">All Statuses</option>
+          {% for st in filter_options.statuses %}
+            <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filter-sort" class="form-label">Sort By</label>
+        <select id="filter-sort" name="sort" class="form-select">
+          <option value="id_asc" {% if filters.sort == 'id_asc' %}selected{% endif %}>Featured</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="year_desc" {% if filters.sort == 'year_desc' %}selected{% endif %}>Year: Newest First</option>
+          <option value="name_asc" {% if filters.sort == 'name_asc' %}selected{% endif %}>Name: A to Z</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:0.5rem; align-items:center;">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a href="{{ url_for('public.fleet') }}" class="btn btn-outline" id="fleet-reset-btn">Reset</a>
+      </div>
+    </div>
+
+    <div class="form-row mt-2" style="max-width: 420px;">
+      <div class="form-group">
+        <label for="filter-min-price" class="form-label">Min Daily Rate ($)</label>
+        <input
+          type="number"
+          id="filter-min-price"
+          name="min_price"
+          class="form-control form-control-sm"
+          min="0"
+          step="1"
+          value="{{ filters.min_price }}"
+          placeholder="{{ filter_options.min_price | int }}"
+        >
+      </div>
+      <div class="form-group">
+        <label for="filter-max-price" class="form-label">Max Daily Rate ($)</label>
+        <input
+          type="number"
+          id="filter-max-price"
+          name="max_price"
+          class="form-control form-control-sm"
+          min="0"
+          step="1"
+          value="{{ filters.max_price }}"
+          placeholder="{{ filter_options.max_price | int }}"
+        >
+      </div>
+    </div>
+  </form>
+
+  <div class="flex-between mb-2">
+    <p class="text-muted" id="fleet-result-count" style="margin: 0; font-size: 14px;">
+      Showing <strong>{{ cars | length }}</strong> vehicle{% if cars | length != 1 %}s{% endif %}
+    </p>
+  </div>
+
+  <div class="fleet-grid" id="fleet-grid">
+    {% if cars %}
+      {% for car in cars %}
+        {% set status_cls = 'status-available' %}
+        {% if car.rental_status == 'Rented' %}{% set status_cls = 'status-rented' %}
+        {% elif car.rental_status == 'Under Maintenance' %}{% set status_cls = 'status-maintenance' %}{% endif %}
+        <article class="car-card">
+          <a href="{{ url_for('public.car_detail', car_id=car.car_id) }}" class="car-card-media">
+            <img src="{{ car.image_url }}" alt="{{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}" loading="lazy">
+          </a>
+          <div class="car-card-body">
+            <div class="car-card-eyebrow">
+              <span>{{ car.category }}</span>
+              <span class="status-tag {{ status_cls }}">{{ car.rental_status }}</span>
+            </div>
+            <h2 class="car-card-title">
+              <a href="{{ url_for('public.car_detail', car_id=car.car_id) }}" style="color: inherit;">
+                {{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}
+              </a>
+            </h2>
+            <div class="car-card-meta">{{ car.branch_city }} · {{ car.license_plate_number }}</div>
+            <div class="car-specs-line">
+              {{ car.seats }} Seats · {{ car.transmission }} · {{ car.fuel_type }}
+            </div>
+            <div class="car-card-footer">
+              <div class="car-price">From {{ car.daily_rate | currency }}/day</div>
+              <a href="{{ url_for('public.car_detail', car_id=car.car_id) }}" class="link-arrow" style="font-size: 14px;">View details ›</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state" style="grid-column: 1 / -1;">
+        <h3>No vehicles match your filters</h3>
+        <p class="text-muted">Try clearing one or more filters to view all available vehicles.</p>
+        <a href="{{ url_for('public.fleet') }}" class="btn btn-primary btn-sm">Reset Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

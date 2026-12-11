@@ -1,0 +1,124 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Maintenance | ApexDrive NJ Admin{% endblock %}
+{% block page_title %}Vehicle Maintenance &amp; Service Logs{% endblock %}
+
+{% block content %}
+<section class="card mb-3" aria-label="Log Vehicle Maintenance">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Log Maintenance Service</h2>
+      <p class="card-subtitle">Record inspections, repairs, or scheduled service events</p>
+    </div>
+    <span class="badge badge-neutral">{{ records | length }} Service Records</span>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('admin.maintenance_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label" for="maint-car">Vehicle</label>
+          <select class="form-select" id="maint-car" name="car_id" required>
+            <option value="">Select vehicle...</option>
+            {% for car in cars %}
+              <option value="{{ car.car_id }}">
+                #{{ car.car_id }} {{ car.brand }} {{ car.model }} ({{ car.license_plate_number }}) &mdash; {{ car.rental_status }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="maint-date">Maintenance Date</label>
+          <input class="form-control" id="maint-date" name="maintenance_date" type="date" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="maint-cost">Service Cost ($)</label>
+          <input class="form-control" id="maint-cost" name="cost" type="number" step="0.01" min="0" placeholder="e.g. 185.00" required>
+        </div>
+      </div>
+
+      <div class="form-group mt-2">
+        <label class="form-label" for="maint-desc">Service Description</label>
+        <input class="form-control" id="maint-desc" name="description" type="text" placeholder="e.g. Brake pad replacement, synthetic oil change, tire rotation" required>
+      </div>
+
+      <div class="mt-2 flex-between">
+        <label class="form-check">
+          <input type="checkbox" name="set_under_maintenance" value="on" checked>
+          <span>Set vehicle status to <strong>Under Maintenance</strong> immediately</span>
+        </label>
+        <button type="submit" class="btn btn-primary">Log Maintenance Record</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="card" aria-label="Maintenance Records Table">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Maintenance History</h2>
+      <p class="card-subtitle">Resolve maintenance holds back to Available or delete obsolete log entries</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Log ID</th>
+          <th>Vehicle</th>
+          <th>Branch</th>
+          <th>Date</th>
+          <th>Description</th>
+          <th class="text-right">Cost</th>
+          <th>Current Vehicle Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td><strong>#{{ rec.maintenance_id }}</strong></td>
+            <td>
+              <div><strong>{{ rec.brand }} {{ rec.model }}</strong></div>
+              <div class="text-muted" style="font-size:0.78rem;">Car #{{ rec.car_id }} &middot; {{ rec.license_plate_number }}</div>
+            </td>
+            <td>{{ rec.branch_city }}</td>
+            <td style="white-space:nowrap;">{{ rec.maintenance_date }}</td>
+            <td>{{ rec.description }}</td>
+            <td class="text-right"><strong>{{ rec.cost | currency }}</strong></td>
+            <td>
+              {% if rec.rental_status == 'Available' %}
+                <span class="badge badge-available">Available</span>
+              {% elif rec.rental_status == 'Rented' %}
+                <span class="badge badge-rented">Rented</span>
+              {% else %}
+                <span class="badge badge-maintenance">Under Maintenance</span>
+              {% endif %}
+            </td>
+            <td>
+              <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+                {% if rec.rental_status == 'Under Maintenance' %}
+                  <form method="post" action="{{ url_for('admin.maintenance_resolve', car_id=rec.car_id) }}" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-success btn-sm">Mark Available</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('admin.maintenance_delete', maintenance_id=rec.maintenance_id) }}" class="inline-form" data-confirm="Delete maintenance record #{{ rec.maintenance_id }}?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted">No maintenance records found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

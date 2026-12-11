@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}ApexDrive — Driving, refined.{% endblock %}
+
+{% block extra_head %}
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/static/vendor/three/three.module.min.js"
+      }
+    }
+  </script>
+{% endblock %}
+
+{% block content %}
+<section class="keynote-hero">
+  <div class="container">
+    <p class="keynote-eyebrow">ApexDrive New Jersey</p>
+    <h1 class="keynote-title">Driving, refined.</h1>
+    <p class="keynote-subtitle">
+      {{ stats.total_cars }} curated vehicles across Newark, Passaic, Paterson, Clifton, and Wayne. Reserve effortlessly.
+    </p>
+
+    <div class="keynote-actions">
+      <a href="{{ url_for('public.fleet') }}" class="btn btn-primary btn-lg">Explore Fleet</a>
+      <a href="{{ url_for('public.locations') }}" class="link-arrow">View Locations ›</a>
+    </div>
+
+    <div id="hero-car-stage">
+      <div id="car3d-loader">Loading 3D view…</div>
+    </div>
+
+    <p class="stage-hint">Click and drag to rotate 360°</p>
+
+    <div class="floating-search-bar">
+      <form method="get" action="{{ url_for('public.fleet') }}" class="floating-search-form">
+        <div class="form-group" style="margin:0;">
+          <label for="hero-branch" class="form-label">Location</label>
+          <select id="hero-branch" name="branch_id" class="form-select">
+            <option value="">All NJ Locations</option>
+            {% for branch in branches %}
+              <option value="{{ branch.branch_id }}">{{ branch.branch_city }} ({{ branch.available_car_count }} available)</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label for="hero-category" class="form-label">Category</label>
+          <select id="hero-category" name="category" class="form-select">
+            <option value="">All Categories</option>
+            {% for cat in filter_options.categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label for="hero-status" class="form-label">Availability</label>
+          <select id="hero-status" name="status" class="form-select">
+            <option value="">Any Status</option>
+            <option value="Available" selected>Available</option>
+            <option value="Rented">Rented</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin:0;">
+          <label for="hero-search" class="form-label">Keyword</label>
+          <input type="text" id="hero-search" name="search" class="form-control" placeholder="Model, brand, or city...">
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="height: 40px;">Search</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Featured lineup.</h2>
+        <p class="section-subtitle">{{ stats.available_cars }} of {{ stats.total_cars }} vehicles ready for immediate pickup across {{ stats.total_branches }} New Jersey hubs.</p>
+      </div>
+      <a href="{{ url_for('public.fleet') }}" class="link-arrow">Explore all {{ stats.total_cars }} vehicles ›</a>
+    </div>
+
+    <div class="fleet-grid">
+      {% for car in featured_cars %}
+        {% set status_cls = 'status-available' %}
+        {% if car.rental_status == 'Rented' %}{% set status_cls = 'status-rented' %}
+        {% elif car.rental_status == 'Under Maintenance' %}{% set status_cls = 'status-maintenance' %}{% endif %}
+        <article class="car-card">
+          <a href="{{ url_for('public.car_detail', car_id=car.car_id) }}" class="car-card-media">
+            <img src="{{ car.image_url }}" alt="{{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}" loading="lazy">
+          </a>
+          <div class="car-card-body">
+            <div class="car-card-eyebrow">
+              <span>{{ car.category }}</span>
+              <span class="status-tag {{ status_cls }}">{{ car.rental_status }}</span>
+            </div>
+            <h3 class="car-card-title">
+              <a href="{{ url_for('public.car_detail', car_id=car.car_id) }}" style="color: inherit;">
+                {{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}
+              </a>
+            </h3>
+            <div class="car-card-meta">{{ car.branch_city }} · {{ car.license_plate_number }}</div>
+            <div class="car-specs-line">
+              {{ car.seats }} Seats · {{ car.transmission }} · {{ car.fuel_type }}
+            </div>
+            <div class="car-card-footer">
+              <div class="car-price">From {{ car.daily_rate | currency }}/day</div>
+              <a href="{{ url_for('public.car_detail', car_id=car.car_id) }}" class="link-arrow" style="font-size: 14px;">View details ›</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-studio">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2 class="section-title">Five New Jersey locations.</h2>
+        <p class="section-subtitle">Pick up and return seamlessly across Northern New Jersey.</p>
+      </div>
+      <a href="{{ url_for('public.locations') }}" class="link-arrow">All locations ›</a>
+    </div>
+
+    <div class="grid-3">
+      {% for branch in branches %}
+        <div class="card card-padded">
+          <div class="flex-between mb-1">
+            <h3 style="margin: 0; font-size: 1.25rem;">{{ branch.branch_city }}</h3>
+            <span class="status-tag {% if branch.available_car_count > 0 %}status-available{% else %}status-rented{% endif %}">
+              {{ branch.available_car_count }} Available
+            </span>
+          </div>
+          <p class="text-muted" style="font-size: 14px; margin: 0.45rem 0 0.35rem;">{{ branch.branch_address }}</p>
+          <p style="font-size: 13px; color: var(--ink-tertiary); margin-bottom: 1.1rem;">
+            {{ branch.contact_info or 'Branch Desk' }} · {{ branch.car_count }} vehicles
+          </p>
+          <a href="{{ url_for('public.fleet', branch_id=branch.branch_id) }}" class="link-arrow" style="font-size: 14px;">
+            Browse {{ branch.branch_city }} fleet ›
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script type="module" src="{{ url_for('static', filename='js/car3d.js') }}"></script>
+{% endblock %}

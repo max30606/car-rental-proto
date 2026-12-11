@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Create Account | ApexDrive{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div style="max-width: 580px; margin: 3rem auto;">
+    <div class="card card-padded">
+      <h1 style="font-size: 1.85rem;">Create your account.</h1>
+      <p class="text-muted" style="font-size: 14px; margin-bottom: 1.5rem;">
+        Register once to reserve any available vehicle across our five New Jersey locations.
+      </p>
+
+      <form method="post" action="{{ url_for('auth.signup') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label for="customer_name" class="form-label">Full Name</label>
+          <input
+            type="text"
+            id="customer_name"
+            name="customer_name"
+            class="form-control"
+            value="{{ form_data.customer_name if form_data is defined else '' }}"
+            placeholder="Jordan Patel"
+            required
+          >
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="date_of_birth" class="form-label">Date of Birth</label>
+            <input
+              type="date"
+              id="date_of_birth"
+              name="date_of_birth"
+              class="form-control"
+              value="{{ form_data.date_of_birth if form_data is defined else '' }}"
+              required
+            >
+          </div>
+          <div class="form-group">
+            <label for="phone" class="form-label">Phone Number</label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              class="form-control"
+              value="{{ form_data.phone if form_data is defined else '' }}"
+              placeholder="201-555-0199"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email" class="form-label">Email Address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="form-control"
+            value="{{ form_data.email if form_data is defined else '' }}"
+            placeholder="jordan.p@email.com"
+            required
+            autocomplete="email"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="address" class="form-label">Street Address</label>
+          <input
+            type="text"
+            id="address"
+            name="address"
+            class="form-control"
+            value="{{ form_data.address if form_data is defined else '' }}"
+            placeholder="450 Broad St, Newark, NJ 07102"
+            required
+          >
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="password" class="form-label">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              class="form-control"
+              minlength="6"
+              placeholder="Minimum 6 characters"
+              required
+              autocomplete="new-password"
+            >
+          </div>
+          <div class="form-group">
+            <label for="confirm_password" class="form-label">Confirm Password</label>
+            <input
+              type="password"
+              id="confirm_password"
+              name="confirm_password"
+              class="form-control"
+              minlength="6"
+              placeholder="Re-enter password"
+              required
+              autocomplete="new-password"
+            >
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.25rem;">
+          Create Account
+        </button>
+      </form>
+
+      <p class="text-muted" style="margin-top: 1.25rem; margin-bottom: 0; font-size: 14px; text-align: center;">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}" style="font-weight: 500;">Sign in ›</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

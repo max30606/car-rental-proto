@@ -1,0 +1,292 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Fleet Manager | ApexDrive NJ Admin{% endblock %}
+{% block page_title %}Fleet Manager{% endblock %}
+
+{% block content %}
+{% set categories_list = ['Sedan', 'SUV', 'Hatchback', 'Luxury', 'EV'] %}
+{% set studio_images = [
+  ('/static/images/cars/camry_sedan.png', 'Sedan — Camry'),
+  ('/static/images/cars/elantra_sedan.png', 'Sedan — Elantra'),
+  ('/static/images/cars/civic_hatchback.png', 'Hatchback — Civic'),
+  ('/static/images/cars/pilot_suv.png', 'SUV — Pilot'),
+  ('/static/images/cars/corolla_cross_suv.png', 'SUV — Corolla Cross'),
+  ('/static/images/cars/rav4_suv.png', 'SUV — RAV4 Hybrid'),
+  ('/static/images/cars/bmw3_luxury.png', 'Luxury — BMW 330i'),
+  ('/static/images/cars/audi_q5_luxury.png', 'Luxury — Audi Q5'),
+  ('/static/images/cars/model3_ev.png', 'EV — Tesla Model 3'),
+  ('/static/images/cars/ioniq5_ev.png', 'EV — Hyundai Ioniq 5')
+] %}
+
+<section class="card mb-3" aria-label="Add New Vehicle">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Add New Vehicle</h2>
+      <p class="card-subtitle">Register a car into the ApexDrive NJ fleet</p>
+    </div>
+    <span class="badge badge-info">{{ cars | length }} Total Vehicles</span>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('admin.fleet_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label" for="add-brand">Brand</label>
+          <input class="form-control" id="add-brand" name="brand" type="text" placeholder="e.g. Toyota" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-model">Model</label>
+          <input class="form-control" id="add-model" name="model" type="text" placeholder="e.g. Camry XSE" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-year">Year</label>
+          <input class="form-control" id="add-year" name="year_of_manufacture" type="number" min="1995" max="2030" value="2026" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-plate">License Plate</label>
+          <input class="form-control" id="add-plate" name="license_plate_number" type="text" placeholder="e.g. NJ-XY9012" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-category">Category</label>
+          <select class="form-select" id="add-category" name="category" required>
+            {% for cat in categories_list %}
+              <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-branch">Assigned Branch</label>
+          <select class="form-select" id="add-branch" name="branch_id" required>
+            {% for b in branches %}
+              <option value="{{ b.branch_id }}">{{ b.branch_city }} ({{ b.branch_address }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-rate">Daily Rate ($)</label>
+          <input class="form-control" id="add-rate" name="daily_rate" type="number" step="0.01" min="1" value="65.00" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-seats">Seats</label>
+          <input class="form-control" id="add-seats" name="seats" type="number" min="2" max="12" value="5" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-status">Initial Status</label>
+          <select class="form-select" id="add-status" name="rental_status">
+            <option value="Available" selected>Available</option>
+            <option value="Rented">Rented</option>
+            <option value="Under Maintenance">Under Maintenance</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-transmission">Transmission</label>
+          <select class="form-select" id="add-transmission" name="transmission">
+            <option value="Automatic" selected>Automatic</option>
+            <option value="Manual">Manual</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-fuel">Fuel Type</label>
+          <select class="form-select" id="add-fuel" name="fuel_type">
+            <option value="Gasoline" selected>Gasoline</option>
+            <option value="Hybrid">Hybrid</option>
+            <option value="Electric">Electric</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-image">Studio Image URL</label>
+          <select class="form-select" id="add-image" name="image_url">
+            {% for path, label in studio_images %}
+              <option value="{{ path }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group mt-2">
+        <label class="form-label" for="add-desc">Description</label>
+        <input class="form-control" id="add-desc" name="description" type="text" placeholder="Highlights, trim features, or pickup notes...">
+      </div>
+
+      <div class="mt-2">
+        <button type="submit" class="btn btn-primary">Add Vehicle to Fleet</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="card" aria-label="Fleet Inventory Table">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Fleet Inventory</h2>
+      <p class="card-subtitle">Quick-toggle vehicle availability, edit vehicle specs inline, or remove unused units</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Vehicle</th>
+          <th>Category</th>
+          <th>Branch</th>
+          <th>Specs</th>
+          <th class="text-right">Rate/Day</th>
+          <th>Status</th>
+          <th>Quick Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for car in cars %}
+          <tr>
+            <td><strong>#{{ car.car_id }}</strong></td>
+            <td>
+              <div style="display:flex; align-items:center; gap:0.75rem;">
+                <img src="{{ car.image_url }}" alt="{{ car.brand }} {{ car.model }}" style="width:56px; height:36px; object-fit:cover; border-radius:6px; border:1px solid var(--border); flex-shrink:0;">
+                <div>
+                  <div><strong>{{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}</strong></div>
+                  <div class="text-muted" style="font-size:0.78rem;">{{ car.license_plate_number }}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="badge badge-neutral">{{ car.category }}</span></td>
+            <td>{{ car.branch_city }}</td>
+            <td style="font-size:0.8rem; color:var(--text-secondary);">
+              {{ car.seats }} seats &middot; {{ car.transmission }} &middot; {{ car.fuel_type }}
+            </td>
+            <td class="text-right"><strong>{{ car.daily_rate | currency }}</strong></td>
+            <td>
+              {% if car.rental_status == 'Available' %}
+                <span class="badge badge-available">Available</span>
+              {% elif car.rental_status == 'Rented' %}
+                <span class="badge badge-rented">Rented</span>
+              {% else %}
+                <span class="badge badge-maintenance">Under Maintenance</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.fleet_status', car_id=car.car_id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="rental_status" class="form-select form-select-sm" aria-label="Status for {{ car.brand }} {{ car.model }}" style="width:auto; min-width:138px;">
+                  {% for st in ['Available', 'Rented', 'Under Maintenance'] %}
+                    <option value="{{ st }}" {% if car.rental_status == st %}selected{% endif %}>{{ st }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline btn-sm">Set</button>
+              </form>
+            </td>
+            <td>
+              <div style="display:flex; align-items:center; gap:0.4rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditRow('edit-car-{{ car.car_id }}')">Edit</button>
+                <form method="post" action="{{ url_for('admin.fleet_delete', car_id=car.car_id) }}" class="inline-form" data-confirm="Delete {{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }} ({{ car.license_plate_number }})?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <tr id="edit-car-{{ car.car_id }}" style="display:none; background:var(--bg-subtle);">
+            <td colspan="9">
+              <form method="post" action="{{ url_for('admin.fleet_edit', car_id=car.car_id) }}" style="padding:0.5rem 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label class="form-label">Brand</label>
+                    <input class="form-control form-control-sm" name="brand" type="text" value="{{ car.brand }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Model</label>
+                    <input class="form-control form-control-sm" name="model" type="text" value="{{ car.model }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Year</label>
+                    <input class="form-control form-control-sm" name="year_of_manufacture" type="number" value="{{ car.year_of_manufacture }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">License Plate</label>
+                    <input class="form-control form-control-sm" name="license_plate_number" type="text" value="{{ car.license_plate_number }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Category</label>
+                    <select class="form-select form-select-sm" name="category">
+                      {% for cat in categories_list %}
+                        <option value="{{ cat }}" {% if car.category == cat %}selected{% endif %}>{{ cat }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Branch</label>
+                    <select class="form-select form-select-sm" name="branch_id">
+                      {% for b in branches %}
+                        <option value="{{ b.branch_id }}" {% if car.branch_id == b.branch_id %}selected{% endif %}>{{ b.branch_city }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Daily Rate ($)</label>
+                    <input class="form-control form-control-sm" name="daily_rate" type="number" step="0.01" min="1" value="{{ car.daily_rate }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Seats</label>
+                    <input class="form-control form-control-sm" name="seats" type="number" min="2" max="12" value="{{ car.seats }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select class="form-select form-select-sm" name="rental_status">
+                      {% for st in ['Available', 'Rented', 'Under Maintenance'] %}
+                        <option value="{{ st }}" {% if car.rental_status == st %}selected{% endif %}>{{ st }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Transmission</label>
+                    <select class="form-select form-select-sm" name="transmission">
+                      <option value="Automatic" {% if car.transmission == 'Automatic' %}selected{% endif %}>Automatic</option>
+                      <option value="Manual" {% if car.transmission == 'Manual' %}selected{% endif %}>Manual</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Fuel Type</label>
+                    <select class="form-select form-select-sm" name="fuel_type">
+                      <option value="Gasoline" {% if car.fuel_type == 'Gasoline' %}selected{% endif %}>Gasoline</option>
+                      <option value="Hybrid" {% if car.fuel_type == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                      <option value="Electric" {% if car.fuel_type == 'Electric' %}selected{% endif %}>Electric</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Image URL</label>
+                    <input class="form-control form-control-sm" name="image_url" type="text" value="{{ car.image_url }}">
+                  </div>
+                </div>
+                <div class="form-group mt-1">
+                  <label class="form-label">Description</label>
+                  <input class="form-control form-control-sm" name="description" type="text" value="{{ car.description }}">
+                </div>
+                <div class="mt-2" style="display:flex; gap:0.5rem;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditRow('edit-car-{{ car.car_id }}')">Cancel</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" class="text-center text-muted">No vehicles found in fleet.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleEditRow(rowId) {
+  var row = document.getElementById(rowId);
+  if (!row) return;
+  row.style.display = (row.style.display === 'none' || row.style.display === '') ? 'table-row' : 'none';
+}
+</script>
+{% endblock %}

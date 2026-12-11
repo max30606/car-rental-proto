@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}My Rentals | ApexDrive{% endblock %}
+
+{% block content %}
+<div class="studio-header">
+  <div class="container flex-between">
+    <div>
+      <h1>My Rentals</h1>
+      <p>Track active reservations, review payment balances, and return vehicles online.</p>
+    </div>
+    <a href="{{ url_for('public.fleet') }}" class="btn btn-primary">Book Another Vehicle</a>
+  </div>
+</div>
+
+<div class="container">
+  {% set active_count = rentals | selectattr('is_active') | list | length %}
+  {% set total_paid = rentals | sum(attribute='amount_paid') %}
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Reservations</div>
+      <div class="kpi-value">{{ rentals | length }}</div>
+      <div class="kpi-sub">All-time rental agreements</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Rentals</div>
+      <div class="kpi-value">{{ active_count }}</div>
+      <div class="kpi-sub">Currently checked out</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Paid</div>
+      <div class="kpi-value">{{ total_paid | currency }}</div>
+      <div class="kpi-sub">Recorded payments</div>
+    </div>
+  </div>
+
+  {% if rentals %}
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Rental Agreements</h2>
+          <p class="card-subtitle">Return an active vehicle at any time to restore fleet availability.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Agreement</th>
+              <th>Vehicle</th>
+              <th>Pickup / Return</th>
+              <th>Daily Rate</th>
+              <th>Total Cost</th>
+              <th>Paid / Balance</th>
+              <th>Status</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in rentals %}
+              <tr>
+                <td class="cell-nowrap"><strong>#{{ r.rental_id }}</strong></td>
+                <td>
+                  <div class="table-vehicle-cell">
+                    <img src="{{ r.image_url }}" alt="{{ r.brand }} {{ r.model }}" class="table-vehicle-thumb">
+                    <div class="table-vehicle-info">
+                      <a href="{{ url_for('public.car_detail', car_id=r.car_id) }}" style="font-weight:600; color:var(--ink-primary);">
+                        {{ r.year_of_manufacture }} {{ r.brand }} {{ r.model }}
+                      </a>
+                      <div class="text-muted" style="font-size:12px;">
+                        {{ r.branch_city }} · {{ r.license_plate_number }}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="cell-nowrap" style="font-size: 13px;">
+                  <div>{{ r.start_date }}</div>
+                  <div class="text-muted">to {{ r.end_date }}</div>
+                </td>
+                <td class="cell-nowrap">{{ r.daily_rate | currency }}</td>
+                <td class="cell-nowrap"><strong>{{ r.total_cost | currency }}</strong></td>
+                <td class="cell-nowrap" style="font-size: 13px;">
+                  <div>Paid: {{ r.amount_paid | currency }}</div>
+                  {% if r.balance_due > 0 %}
+                    <div style="color:var(--status-rented-fg);">Due: {{ r.balance_due | currency }}</div>
+                  {% else %}
+                    <div style="color:var(--status-available-fg);">Paid in full</div>
+                  {% endif %}
+                </td>
+                <td class="cell-nowrap">
+                  {% if r.is_active %}
+                    <span class="status-tag status-rented">Active</span>
+                  {% else %}
+                    <span class="status-tag status-available">Completed</span>
+                  {% endif %}
+                </td>
+                <td class="text-right cell-nowrap">
+                  {% if r.is_active %}
+                    <form method="post" action="{{ url_for('user.return_rental', rental_id=r.rental_id) }}" class="inline-form" data-confirm="Return {{ r.brand }} {{ r.model }} (Agreement #{{ r.rental_id }}) and mark it Available?">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-success btn-sm">Return Vehicle</button>
+                    </form>
+                  {% else %}
+                    <a href="{{ url_for('public.car_detail', car_id=r.car_id) }}" class="btn btn-outline btn-sm">Book Again</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No reservations yet</h3>
+      <p class="text-muted">Explore our fleet to reserve your first vehicle in New Jersey.</p>
+      <a href="{{ url_for('public.fleet') }}" class="btn btn-primary">Explore Fleet</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

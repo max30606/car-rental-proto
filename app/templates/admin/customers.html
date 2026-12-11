@@ -1,0 +1,143 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Customers | ApexDrive NJ Admin{% endblock %}
+{% block page_title %}Customer Directory{% endblock %}
+
+{% block content %}
+<section class="card mb-3" aria-label="Add New Customer">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Add Customer</h2>
+      <p class="card-subtitle">Create a new customer profile for walk-in or corporate bookings</p>
+    </div>
+    <span class="badge badge-info">{{ customers | length }} Registered Customers</span>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{{ url_for('admin.customer_add') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label" for="add-cust-name">Full Name</label>
+          <input class="form-control" id="add-cust-name" name="customer_name" type="text" placeholder="e.g. Jordan Taylor" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-cust-dob">Date of Birth</label>
+          <input class="form-control" id="add-cust-dob" name="date_of_birth" type="date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-cust-phone">Phone</label>
+          <input class="form-control" id="add-cust-phone" name="phone" type="text" placeholder="e.g. 973-555-0199" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="add-cust-email">Email Address</label>
+          <input class="form-control" id="add-cust-email" name="customer_email" type="email" placeholder="e.g. jordan.t@email.com" required>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label class="form-label" for="add-cust-address">Street Address</label>
+          <input class="form-control" id="add-cust-address" name="customer_address" type="text" placeholder="e.g. 100 Market St, Newark, NJ" required>
+        </div>
+      </div>
+
+      <div class="mt-2">
+        <button type="submit" class="btn btn-primary">Add Customer</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section class="card" aria-label="Customer Directory Table">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Customer Directory</h2>
+      <p class="card-subtitle">Edit profile details or remove customers without rental history</p>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Customer Name</th>
+          <th>Date of Birth</th>
+          <th>Phone</th>
+          <th>Email</th>
+          <th>Address</th>
+          <th class="text-right">Rentals</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+          <tr>
+            <td><strong>#{{ c.customer_id }}</strong></td>
+            <td><strong>{{ c.customer_name }}</strong></td>
+            <td style="white-space:nowrap;">{{ c.date_of_birth }}</td>
+            <td style="white-space:nowrap;">{{ c.phone }}</td>
+            <td>{{ c.customer_email }}</td>
+            <td>{{ c.customer_address }}</td>
+            <td class="text-right">
+              <span class="badge badge-neutral">{{ c.rental_count }}</span>
+            </td>
+            <td>
+              <div style="display:flex; align-items:center; gap:0.4rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="toggleEditRow('edit-cust-{{ c.customer_id }}')">Edit</button>
+                <form method="post" action="{{ url_for('admin.customer_delete', customer_id=c.customer_id) }}" class="inline-form" data-confirm="Delete customer {{ c.customer_name }} (#{{ c.customer_id }})?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <tr id="edit-cust-{{ c.customer_id }}" style="display:none; background:var(--bg-subtle);">
+            <td colspan="8">
+              <form method="post" action="{{ url_for('admin.customer_edit', customer_id=c.customer_id) }}" style="padding:0.5rem 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="grid-3">
+                  <div class="form-group">
+                    <label class="form-label">Full Name</label>
+                    <input class="form-control form-control-sm" name="customer_name" type="text" value="{{ c.customer_name }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Date of Birth</label>
+                    <input class="form-control form-control-sm" name="date_of_birth" type="date" value="{{ c.date_of_birth }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input class="form-control form-control-sm" name="phone" type="text" value="{{ c.phone }}" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input class="form-control form-control-sm" name="customer_email" type="email" value="{{ c.customer_email }}" required>
+                  </div>
+                  <div class="form-group" style="grid-column: span 2;">
+                    <label class="form-label">Address</label>
+                    <input class="form-control form-control-sm" name="customer_address" type="text" value="{{ c.customer_address }}" required>
+                  </div>
+                </div>
+                <div class="mt-2" style="display:flex; gap:0.5rem;">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Customer</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditRow('edit-cust-{{ c.customer_id }}')">Cancel</button>
+                </div>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8" class="text-center text-muted">No customers found.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleEditRow(rowId) {
+  var row = document.getElementById(rowId);
+  if (!row) return;
+  row.style.display = (row.style.display === 'none' || row.style.display === '') ? 'table-row' : 'none';
+}
+</script>
+{% endblock %}

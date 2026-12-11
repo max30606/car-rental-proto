@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}{{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }} | ApexDrive{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 2rem;">
+  <nav aria-label="Breadcrumb" style="font-size: 13px; color: var(--ink-secondary); margin-bottom: 1.25rem;">
+    <a href="{{ url_for('public.index') }}">Home</a> /
+    <a href="{{ url_for('public.fleet') }}">Fleet</a> /
+    <span>{{ car.brand }} {{ car.model }}</span>
+  </nav>
+
+  {% set status_cls = 'status-available' %}
+  {% if car.rental_status == 'Rented' %}{% set status_cls = 'status-rented' %}
+  {% elif car.rental_status == 'Under Maintenance' %}{% set status_cls = 'status-maintenance' %}{% endif %}
+
+  <div class="detail-layout">
+    <div>
+      <div class="detail-gallery">
+        <img src="{{ car.image_url }}" alt="{{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}">
+      </div>
+
+      <div class="card card-padded mt-3">
+        <div class="flex-between">
+          <div>
+            <span style="font-size: 13px; font-weight: 500; color: var(--ink-secondary);">{{ car.category }}</span>
+            <h1 style="font-size: 2rem; margin-top: 0.2rem; margin-bottom: 0.25rem;">
+              {{ car.year_of_manufacture }} {{ car.brand }} {{ car.model }}
+            </h1>
+            <p class="text-muted" style="margin: 0; font-size: 14px;">
+              License Plate {{ car.license_plate_number }} · {{ car.branch_city }}
+            </p>
+          </div>
+          <span class="status-tag {{ status_cls }}">{{ car.rental_status }}</span>
+        </div>
+
+        <p class="mt-2" style="color: var(--ink-secondary);">
+          {{ car.description or 'Well-maintained fleet vehicle ready for pickup.' }}
+        </p>
+
+        <div class="spec-grid">
+          <div class="spec-box">
+            <div class="spec-box-label">Daily Rate</div>
+            <div class="spec-box-value">{{ car.daily_rate | currency }} / day</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-box-label">Seating</div>
+            <div class="spec-box-value">{{ car.seats }} Passengers</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-box-label">Transmission</div>
+            <div class="spec-box-value">{{ car.transmission }}</div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-box-label">Powertrain</div>
+            <div class="spec-box-value">{{ car.fuel_type }}</div>
+          </div>
+        </div>
+
+        <div class="mt-3" style="padding-top: 1rem; border-top: 1px solid var(--hairline);">
+          <h3 style="font-size: 1rem;">Pickup Location</h3>
+          <p class="text-muted" style="margin: 0; font-size: 14px;">
+            <strong>{{ car.branch_city }}</strong> — {{ car.branch_address }}
+            {% if car.contact_info %} · {{ car.contact_info }}{% endif %}
+          </p>
+        </div>
+      </div>
+
+      {% if car.maintenance_history %}
+        <div class="card mt-3">
+          <div class="card-header">
+            <h2 class="card-title">Service &amp; Inspection History</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Service Description</th>
+                  <th class="text-right">Cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in car.maintenance_history %}
+                  <tr>
+                    <td class="cell-nowrap">{{ item.maintenance_date }}</td>
+                    <td>{{ item.description }}</td>
+                    <td class="text-right cell-nowrap">{{ item.cost | currency }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside class="card card-padded" id="booking-panel" data-car-id="{{ car.car_id }}" data-daily-rate="{{ car.daily_rate }}">
+      <div class="flex-between mb-2" style="padding-bottom: 1rem; border-bottom: 1px solid var(--hairline);">
+        <div>
+          <span style="font-size: 13px; color: var(--ink-secondary);">Reserve</span>
+          <div style="font-size: 1.55rem; font-weight: 600;">{{ car.daily_rate | currency }}<span style="font-size: 14px; font-weight: 400; color: var(--ink-secondary);">/day</span></div>
+        </div>
+        <span class="status-tag {{ status_cls }}">{{ car.rental_status }}</span>
+      </div>
+
+      <form method="post" action="{{ url_for('user.book_car', car_id=car.car_id) }}" id="booking-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="start_date" class="form-label">Pickup Date</label>
+            <input
+              type="date"
+              id="start_date"
+              name="start_date"
+              class="form-control"
+              value="{{ default_start }}"
+              required
+            >
+          </div>
+          <div class="form-group">
+            <label for="end_date" class="form-label">Return Date</label>
+            <input
+              type="date"
+              id="end_date"
+              name="end_date"
+              class="form-control"
+              value="{{ default_end }}"
+              required
+            >
+          </div>
+        </div>
+
+        <div class="form-group mt-2">
+          <label for="payment_method" class="form-label">Payment Method</label>
+          <select id="payment_method" name="payment_method" class="form-select">
+            <option value="Credit Card">Credit Card</option>
+            <option value="Debit Card">Debit Card</option>
+            <option value="Apple Pay">Apple Pay</option>
+            <option value="Corporate Account">Corporate Account</option>
+          </select>
+        </div>
+
+        <div id="availability-status" class="alert {% if availability.available %}alert-success{% else %}alert-danger{% endif %} mt-2" style="margin-bottom: 0.75rem;">
+          <span>
+            {% if availability.available %}
+              Available for selected dates.
+            {% else %}
+              {{ availability.reason or 'Unavailable for selected dates.' }}
+            {% endif %}
+          </span>
+        </div>
+
+        <div class="booking-summary-box">
+          <div class="booking-summary-row">
+            <span>Rental Duration</span>
+            <strong id="calc-days">{{ availability.days }} day{% if availability.days != 1 %}s{% endif %}</strong>
+          </div>
+          <div class="booking-summary-row">
+            <span>Daily Rate</span>
+            <strong id="calc-rate">{{ availability.daily_rate | currency }}</strong>
+          </div>
+          <div class="booking-summary-total">
+            <span>Total</span>
+            <span id="calc-total">{{ availability.total_cost | currency }}</span>
+          </div>
+        </div>
+
+        {% if current_user and current_user.customer_id %}
+          <button
+            type="submit"
+            id="book-submit-btn"
+            class="btn btn-primary btn-lg btn-block"
+            {% if not availability.available %}disabled{% endif %}
+          >
+            Book Now
+          </button>
+        {% elif current_user and current_user.role == 'admin' %}
+          <button type="button" id="book-submit-btn" class="btn btn-outline btn-lg btn-block" disabled>
+            Customer Account Required
+          </button>
+          <p class="form-hint">Signed in as Administrator. Switch to a customer account or use the Admin Portal for manual rentals.</p>
+        {% else %}
+          <a
+            href="{{ url_for('auth.login', next=request.path) }}"
+            id="book-submit-btn"
+            class="btn btn-primary btn-lg btn-block"
+            {% if not availability.available %}aria-disabled="true"{% endif %}
+          >
+            Sign In to Book Now
+          </a>
+          <p class="form-hint text-center">
+            Use 1-Click Demo Customer login or create an account in seconds.
+          </p>
+        {% endif %}
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}

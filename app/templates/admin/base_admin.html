@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}Admin Portal | ApexDrive NJ{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="admin-sidebar" aria-label="Admin sidebar">
+      <a href="{{ url_for('admin.dashboard') }}" class="admin-sidebar-brand">
+        <span class="brand-mark">AD</span>
+        <span>
+          ApexDrive NJ
+          <span class="brand-sub">Admin Console</span>
+        </span>
+      </a>
+
+      <nav class="admin-nav" aria-label="Admin navigation">
+        <a href="{{ url_for('admin.dashboard') }}" class="admin-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+          <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('admin.fleet') }}" class="admin-nav-link {% if request.endpoint == 'admin.fleet' %}active{% endif %}">
+          <span>Fleet Manager</span>
+        </a>
+        <a href="{{ url_for('admin.rentals') }}" class="admin-nav-link {% if request.endpoint == 'admin.rentals' %}active{% endif %}">
+          <span>Rentals &amp; Payments</span>
+        </a>
+        <a href="{{ url_for('admin.maintenance') }}" class="admin-nav-link {% if request.endpoint == 'admin.maintenance' %}active{% endif %}">
+          <span>Maintenance</span>
+        </a>
+        <a href="{{ url_for('admin.customers') }}" class="admin-nav-link {% if request.endpoint == 'admin.customers' %}active{% endif %}">
+          <span>Customers</span>
+        </a>
+        <a href="{{ url_for('admin.operations') }}" class="admin-nav-link {% if request.endpoint == 'admin.operations' %}active{% endif %}">
+          <span>Branches &amp; Staff</span>
+        </a>
+
+        <div class="admin-nav-divider"></div>
+
+        <a href="{{ url_for('public.index') }}" class="admin-nav-link">
+          <span>&larr; Back to Storefront</span>
+        </a>
+      </nav>
+    </aside>
+
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <h1 class="admin-topbar-title">{% block page_title %}Operations Dashboard{% endblock %}</h1>
+        </div>
+
+        <div class="admin-topbar-actions">
+          <span class="db-pill db-pill-light {% if db_badge.backend == 'oracle' %}db-pill--oracle{% else %}db-pill--sqlite{% endif %}" title="Active Database Backend">
+            {{ db_badge.label }}
+          </span>
+
+          {% if current_user %}
+            <span class="badge badge-neutral">
+              {{ current_user.display_name or current_user.employee_name or current_user.email }}
+              {% if current_user.staff_role %}&middot; {{ current_user.staff_role }}{% endif %}
+            </span>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm">Logout</button>
+          </form>
+        </div>
+      </header>
+
+      <main class="admin-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack" role="status" aria-live="polite" style="margin-top: 0;">
+              {% for category, message in messages %}
+                {% set alert_cls = 'alert-info' %}
+                {% if category in ['success', 'ok'] %}{% set alert_cls = 'alert-success' %}
+                {% elif category in ['error', 'danger'] %}{% set alert_cls = 'alert-danger' %}
+                {% elif category == 'warning' %}{% set alert_cls = 'alert-warning' %}{% endif %}
+                <div class="alert {{ alert_cls }}">
+                  <span>{{ message }}</span>
+                  <button type="button" class="alert-close" aria-label="Dismiss alert" onclick="this.parentElement.remove()">&times;</button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title" style="margin:0; font-size:1.1rem;">Confirm Action</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="confirm-modal-close" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="confirm-modal-message">Are you sure you want to continue?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" id="confirm-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirm-modal-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

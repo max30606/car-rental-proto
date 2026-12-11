@@ -1,0 +1,205 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Rentals &amp; Payments | ApexDrive NJ Admin{% endblock %}
+{% block page_title %}Rentals &amp; Payments{% endblock %}
+
+{% block content %}
+<div class="grid-2 mb-3">
+  <section class="card" aria-label="Create Manual Rental">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Create Manual Rental</h2>
+        <p class="card-subtitle">Walk-in or phone desk booking with atomic payment creation</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('admin.rental_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="rental-customer">Customer</label>
+            <select class="form-select" id="rental-customer" name="customer_id" required>
+              <option value="">Select customer...</option>
+              {% for cu in customers %}
+                <option value="{{ cu.customer_id }}">{{ cu.customer_name }} ({{ cu.customer_email }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rental-car">Vehicle</label>
+            <select class="form-select" id="rental-car" name="car_id" required>
+              <option value="">Select vehicle...</option>
+              {% for car in cars %}
+                <option value="{{ car.car_id }}">
+                  #{{ car.car_id }} {{ car.brand }} {{ car.model }} ({{ car.license_plate_number }}) &middot; {{ car.daily_rate | currency }}/day [{{ car.rental_status }}]
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row mt-1">
+          <div class="form-group">
+            <label class="form-label" for="rental-start">Start Date</label>
+            <input class="form-control" id="rental-start" name="start_date" type="date" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rental-end">End Date</label>
+            <input class="form-control" id="rental-end" name="end_date" type="date" required>
+          </div>
+        </div>
+
+        <div class="form-row mt-1">
+          <div class="form-group">
+            <label class="form-label" for="rental-pay-method">Initial Payment Method</label>
+            <select class="form-select" id="rental-pay-method" name="payment_method">
+              <option value="Credit Card">Credit Card</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Apple Pay">Apple Pay</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="rental-rate-override">Daily Rate Override ($ optional)</label>
+            <input class="form-control" id="rental-rate-override" name="daily_rate_override" type="number" step="0.01" min="1" placeholder="Leave blank for vehicle rate">
+          </div>
+        </div>
+
+        <div class="mt-2">
+          <button type="submit" class="btn btn-primary">Create Rental Agreement</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Record Additional Payment">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Add Payment</h2>
+        <p class="card-subtitle">Record supplemental charges, extensions, or split payments</p>
+      </div>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{{ url_for('admin.payment_add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label class="form-label" for="pay-rental">Rental Agreement</label>
+          <select class="form-select" id="pay-rental" name="rental_id" required>
+            <option value="">Select rental agreement...</option>
+            {% for r in rentals %}
+              <option value="{{ r.rental_id }}">
+                #{{ r.rental_id }} &mdash; {{ r.customer_name }} ({{ r.brand }} {{ r.model }}) &middot; Paid {{ r.amount_paid | currency }} / {{ r.total_cost | currency }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-row mt-1">
+          <div class="form-group">
+            <label class="form-label" for="pay-amount">Payment Amount ($)</label>
+            <input class="form-control" id="pay-amount" name="payment_amount" type="number" step="0.01" min="0.01" placeholder="e.g. 75.00" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pay-method">Payment Method</label>
+            <select class="form-select" id="pay-method" name="payment_method">
+              <option value="Credit Card">Credit Card</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Apple Pay">Apple Pay</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group mt-1">
+          <label class="form-label" for="pay-date">Payment Date (optional, defaults to today)</label>
+          <input class="form-control" id="pay-date" name="payment_date" type="date">
+        </div>
+
+        <div class="mt-2">
+          <button type="submit" class="btn btn-success">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<section class="card" aria-label="All Rental Agreements">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Rental Agreements</h2>
+      <p class="card-subtitle">Complete rental ledger with payment totals and vehicle return controls</p>
+    </div>
+    <div style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+      <a href="{{ url_for('admin.rentals') }}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline{% endif %}">All</a>
+      <a href="{{ url_for('admin.rentals', status='active') }}" class="btn btn-sm {% if status_filter == 'active' %}btn-primary{% else %}btn-outline{% endif %}">Active</a>
+      <a href="{{ url_for('admin.rentals', status='completed') }}" class="btn btn-sm {% if status_filter == 'completed' %}btn-primary{% else %}btn-outline{% endif %}">Completed</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Rental ID</th>
+          <th>Customer</th>
+          <th>Vehicle</th>
+          <th>Rental Period</th>
+          <th class="text-right">Daily Rate</th>
+          <th class="text-right">Total Cost</th>
+          <th>Payment Summary</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rentals %}
+          <tr>
+            <td><strong>#{{ r.rental_id }}</strong></td>
+            <td>
+              <div><strong>{{ r.customer_name }}</strong></div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ r.customer_email }} &middot; {{ r.phone }}</div>
+            </td>
+            <td>
+              <div><strong>{{ r.brand }} {{ r.model }}</strong></div>
+              <div class="text-muted" style="font-size:0.78rem;">{{ r.license_plate_number }} &middot; {{ r.branch_city }}</div>
+            </td>
+            <td style="white-space:nowrap; font-size:0.84rem;">
+              {{ r.start_date }} &rarr; {{ r.end_date }}
+            </td>
+            <td class="text-right">{{ r.daily_rate | currency }}</td>
+            <td class="text-right"><strong>{{ r.total_cost | currency }}</strong></td>
+            <td>
+              <div><strong>{{ r.amount_paid | currency }}</strong> paid ({{ r.payment_count }})</div>
+              {% if r.balance_due > 0 %}
+                <div style="font-size:0.78rem; color:var(--amber); font-weight:600;">Balance Due: {{ r.balance_due | currency }}</div>
+              {% else %}
+                <div style="font-size:0.78rem; color:var(--emerald);">Paid in Full</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.is_active %}
+                <span class="badge badge-rented">Active (Rented)</span>
+              {% else %}
+                <span class="badge badge-available">Returned</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if r.is_active %}
+                <form method="post" action="{{ url_for('admin.rental_return', rental_id=r.rental_id) }}" class="inline-form" data-confirm="Mark Rental #{{ r.rental_id }} ({{ r.brand }} {{ r.model }}) as returned and set vehicle Available?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-success btn-sm">Mark Returned</button>
+                </form>
+              {% else %}
+                <span class="text-muted" style="font-size:0.8rem;">Completed</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="9" class="text-center text-muted">No rental agreements match the selected filter.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

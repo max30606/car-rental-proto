@@ -1,0 +1,159 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Dashboard | ApexDrive NJ Admin{% endblock %}
+{% block page_title %}Executive Operations Dashboard{% endblock %}
+
+{% block content %}
+<section class="kpi-grid" aria-label="Key Performance Indicators">
+  <article class="kpi-card">
+    <span class="kpi-label">Total Revenue</span>
+    <span class="kpi-value">{{ metrics.total_revenue | currency }}</span>
+    <span class="kpi-sub">Across {{ metrics.total_rentals }} rental agreements</span>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Active Rentals</span>
+    <span class="kpi-value">{{ metrics.active_rentals }}</span>
+    <span class="kpi-sub">{{ metrics.rented_cars }} of {{ metrics.total_cars }} vehicles currently on road</span>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Fleet Availability</span>
+    <span class="kpi-value">{{ metrics.available_cars }} / {{ metrics.total_cars }}</span>
+    <span class="kpi-sub">{{ metrics.maintenance_cars }} under maintenance</span>
+  </article>
+
+  <article class="kpi-card">
+    <span class="kpi-label">Maintenance Spend</span>
+    <span class="kpi-value">{{ metrics.maintenance_spend | currency }}</span>
+    <span class="kpi-sub">{{ metrics.total_customers }} registered customers</span>
+  </article>
+</section>
+
+<section class="grid-3 mb-3" aria-label="Analytics Charts">
+  <article class="chart-card">
+    <div class="mb-2">
+      <h2 class="card-title">Revenue by Payment Method</h2>
+      <p class="card-subtitle">Collected payments breakdown</p>
+    </div>
+    <div class="chart-container">
+      <canvas id="chart-payment-methods" aria-label="Revenue by Payment Method Chart"></canvas>
+    </div>
+  </article>
+
+  <article class="chart-card">
+    <div class="mb-2">
+      <h2 class="card-title">Revenue by Category</h2>
+      <p class="card-subtitle">Rental agreement revenue per vehicle class</p>
+    </div>
+    <div class="chart-container">
+      <canvas id="chart-categories" aria-label="Revenue by Category Chart"></canvas>
+    </div>
+  </article>
+
+  <article class="chart-card">
+    <div class="mb-2">
+      <h2 class="card-title">Fleet Status Breakdown</h2>
+      <p class="card-subtitle">Live vehicle readiness across NJ</p>
+    </div>
+    <div class="chart-container">
+      <canvas id="chart-fleet-status" aria-label="Fleet Status Breakdown Chart"></canvas>
+    </div>
+  </article>
+</section>
+
+<section class="grid-2" aria-label="Operational Tables">
+  <article class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Recent Rentals</h2>
+        <p class="card-subtitle">Latest agreements &amp; payment status</p>
+      </div>
+      <a href="{{ url_for('admin.rentals') }}" class="btn btn-outline btn-sm">Manage Rentals &rarr;</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Vehicle</th>
+            <th>Dates</th>
+            <th class="text-right">Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_rentals %}
+            <tr>
+              <td><strong>#{{ r.rental_id }}</strong></td>
+              <td>
+                <div>{{ r.customer_name }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ r.branch_city }}</div>
+              </td>
+              <td>
+                <div>{{ r.brand }} {{ r.model }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ r.license_plate_number }}</div>
+              </td>
+              <td style="white-space: nowrap; font-size: 0.82rem;">
+                {{ r.start_date }} &rarr; {{ r.end_date }}
+              </td>
+              <td class="text-right">
+                <strong>{{ r.total_cost | currency }}</strong>
+                <div class="text-muted" style="font-size: 0.76rem;">Paid: {{ r.amount_paid | currency }}</div>
+              </td>
+              <td>
+                {% if r.is_active %}
+                  <span class="badge badge-rented">Active</span>
+                {% else %}
+                  <span class="badge badge-available">Completed</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="6" class="text-center text-muted">No rental agreements recorded yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Revenue by Branch</h2>
+        <p class="card-subtitle">Fleet utilization &amp; agreement totals per NJ hub</p>
+      </div>
+      <a href="{{ url_for('admin.operations') }}" class="btn btn-outline btn-sm">Branches &amp; Staff &rarr;</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Branch</th>
+            <th class="text-right">Cars</th>
+            <th class="text-right">Rentals</th>
+            <th class="text-right">Agreement Revenue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in metrics.revenue_by_branch %}
+            <tr>
+              <td><strong>{{ b.branch_city }}</strong></td>
+              <td class="text-right">{{ b.car_count }}</td>
+              <td class="text-right">{{ b.rental_count }}</td>
+              <td class="text-right"><strong>{{ b.total_revenue | currency }}</strong></td>
+            </tr>
+          {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted">No branch revenue data available.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endblock %}

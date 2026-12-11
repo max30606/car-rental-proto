@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}ApexDrive — Curated Vehicle Rentals in New Jersey{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/storefront.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="apple-nav">
+    <div class="container apple-nav-inner">
+      <a href="{{ url_for('public.index') }}" class="apple-brand">ApexDrive</a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="apple-nav-links">
+          <li><a href="{{ url_for('public.index') }}" class="apple-nav-link {% if request.endpoint == 'public.index' %}active{% endif %}">Home</a></li>
+          <li><a href="{{ url_for('public.fleet') }}" class="apple-nav-link {% if request.endpoint in ['public.fleet', 'public.car_detail'] %}active{% endif %}">Fleet</a></li>
+          <li><a href="{{ url_for('public.locations') }}" class="apple-nav-link {% if request.endpoint == 'public.locations' %}active{% endif %}">Locations</a></li>
+          {% if current_user %}
+            <li><a href="{{ url_for('user.my_rentals') }}" class="apple-nav-link {% if request.endpoint == 'user.my_rentals' %}active{% endif %}">My Rentals</a></li>
+            <li><a href="{{ url_for('user.profile') }}" class="apple-nav-link {% if request.endpoint == 'user.profile' %}active{% endif %}">Profile</a></li>
+            {% if current_user.role == 'admin' %}
+              <li><a href="{{ url_for('admin.dashboard') }}" class="apple-nav-link">Admin</a></li>
+            {% endif %}
+          {% endif %}
+        </ul>
+      </nav>
+
+      <div class="apple-nav-actions">
+        {% if current_user %}
+          <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form nav-desktop-only">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm">Sign Out</button>
+          </form>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="apple-nav-signin nav-desktop-only">Sign In</a>
+          <a href="{{ url_for('auth.signup') }}" class="btn btn-primary btn-sm nav-desktop-only">Sign Up</a>
+        {% endif %}
+
+        <button type="button" class="nav-toggle" id="nav-toggle-btn" aria-label="Toggle navigation menu" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+
+    <div class="nav-mobile-panel" id="nav-mobile-panel">
+      <div style="display: grid; gap: 0.55rem;">
+        <a href="{{ url_for('public.index') }}" class="apple-nav-link">Home</a>
+        <a href="{{ url_for('public.fleet') }}" class="apple-nav-link">Fleet</a>
+        <a href="{{ url_for('public.locations') }}" class="apple-nav-link">Locations</a>
+        {% if current_user %}
+          <a href="{{ url_for('user.my_rentals') }}" class="apple-nav-link">My Rentals</a>
+          <a href="{{ url_for('user.profile') }}" class="apple-nav-link">Profile</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="apple-nav-link">Admin</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('auth.logout') }}" style="margin-top: 0.4rem;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm btn-block">Sign Out</button>
+          </form>
+        {% else %}
+          <div style="display: flex; gap: 0.5rem; margin-top: 0.4rem;">
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm" style="flex:1;">Sign In</a>
+            <a href="{{ url_for('auth.signup') }}" class="btn btn-primary btn-sm" style="flex:1;">Sign Up</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="container">
+          <div class="flash-stack" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              {% set alert_cls = 'alert-info' %}
+              {% if category in ['success', 'ok'] %}{% set alert_cls = 'alert-success' %}
+              {% elif category in ['error', 'danger'] %}{% set alert_cls = 'alert-danger' %}
+              {% elif category == 'warning' %}{% set alert_cls = 'alert-warning' %}{% endif %}
+              <div class="alert {{ alert_cls }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Dismiss alert" onclick="this.parentElement.remove()">×</button>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="apple-footer">
+    <div class="container">
+      <div class="footer-note">
+        All daily rates include scheduled maintenance and multi-point safety inspection. Reserve online and pick up at any ApexDrive hub in Newark, Passaic, Paterson, Clifton, and Wayne.
+      </div>
+
+      <div class="footer-grid">
+        <div>
+          <h4>Explore</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('public.index') }}">Home</a></li>
+            <li><a href="{{ url_for('public.fleet') }}">Browse Fleet</a></li>
+            <li><a href="{{ url_for('public.locations') }}">New Jersey Locations</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Locations</h4>
+          <ul class="footer-links">
+            <li><a href="{{ url_for('public.fleet', branch_id=1) }}">Newark</a></li>
+            <li><a href="{{ url_for('public.fleet', branch_id=2) }}">Passaic</a></li>
+            <li><a href="{{ url_for('public.fleet', branch_id=3) }}">Paterson</a></li>
+            <li><a href="{{ url_for('public.fleet', branch_id=4) }}">Clifton</a></li>
+            <li><a href="{{ url_for('public.fleet', branch_id=5) }}">Wayne</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Account</h4>
+          <ul class="footer-links">
+            {% if current_user %}
+              <li><a href="{{ url_for('user.my_rentals') }}">My Rentals</a></li>
+              <li><a href="{{ url_for('user.profile') }}">Profile</a></li>
+            {% else %}
+              <li><a href="{{ url_for('auth.login') }}">Sign In</a></li>
+              <li><a href="{{ url_for('auth.signup') }}">Create Account</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Copyright © 2026 ApexDrive New Jersey. All rights reserved.</span>
+        <span>Newark · Passaic · Paterson · Clifton · Wayne</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title" style="margin:0; font-size:1.05rem;">Confirm Action</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="confirm-modal-close" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="confirm-modal-message">Are you sure you want to continue?</div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" id="confirm-modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger btn-sm" id="confirm-modal-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

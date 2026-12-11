@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Locations | ApexDrive{% endblock %}
+
+{% block content %}
+<div class="studio-header">
+  <div class="container">
+    <h1>New Jersey locations.</h1>
+    <p>Pick up and return vehicles effortlessly across Newark, Passaic, Paterson, Clifton, and Wayne.</p>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid-3">
+    {% for branch in branches %}
+      <article class="card card-studio card-padded">
+        <div class="flex-between mb-1">
+          <h2 style="font-size: 1.35rem; margin: 0;">{{ branch.branch_city }}</h2>
+          <span class="status-tag {% if branch.available_car_count > 0 %}status-available{% else %}status-rented{% endif %}">
+            {{ branch.available_car_count }} Available
+          </span>
+        </div>
+
+        <p style="font-size: 14px; color: var(--ink-secondary); margin: 0.55rem 0 1rem;">
+          {{ branch.branch_address }}
+        </p>
+
+        <div class="booking-summary-box" style="background: var(--bg-white); margin: 0 0 1.25rem;">
+          <div class="booking-summary-row">
+            <span>Branch Contact</span>
+            <strong>{{ branch.contact_info or 'N/A' }}</strong>
+          </div>
+          <div class="booking-summary-row">
+            <span>Assigned Fleet</span>
+            <strong>{{ branch.car_count }} vehicles</strong>
+          </div>
+          <div class="booking-summary-row" style="margin-bottom: 0;">
+            <span>On-Site Staff</span>
+            <strong>{{ branch.staff_count }} specialists</strong>
+          </div>
+        </div>
+
+        <a href="{{ url_for('public.fleet', branch_id=branch.branch_id) }}" class="btn btn-primary btn-block">
+          Browse {{ branch.branch_city }} Vehicles
+        </a>
+      </article>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
