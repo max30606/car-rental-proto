@@ -49,8 +49,3 @@ All business entities and application accounts live in 9 normalized tables with 
 - **CSRF Protection**: Every `POST` form and action validates a session-bound token via `hmac.compare_digest` (returning `403` on missing or invalid tokens).
 - **Password Hashing & RBAC**: `werkzeug.security` hashed passwords in `APP_USER` with `@login_required` and `@admin_required` route guards.
 - **Parameterized SQL**: 100% named bind parameters (`:param`) across all queries.
-
-
-You can also inspect runtime health and table counts via JSON:
-```text
-GET http://127.0.0.1:500
