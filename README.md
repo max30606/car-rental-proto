@@ -51,9 +51,6 @@ All business entities and application accounts live in 9 normalized tables with 
 - **Parameterized SQL**: 100% named bind parameters (`:param`) across all queries.
 
 
-
-
 You can also inspect runtime health and table counts via JSON:
 ```text
-GET http://127.0.0.1:5000/api/health
-```
+GET http://127.0.0.1:500
