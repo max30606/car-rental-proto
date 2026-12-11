@@ -12,32 +12,6 @@ ApexDrive NJ streamlines the complete vehicle rental lifecycle:
 - **Operations & Executive Admin Console**: Managers inspect live revenue and fleet KPIs via Chart.js visualizations, manage vehicle specs and statuses, process walk-in rentals and split payments, log and resolve maintenance holds, administer the customer directory, and manage branches and staff.
 - **Zero-Downtime Hybrid Persistence**: Automatically connects to live **Oracle 19c** (`oracledb` thin mode) when reachable, and seamlessly falls back to a local **SQLite** database with identical schema, constraints, and seed data when running offline or in portable demo environments.
 
----
-
-## Architecture Diagram
-
-```mermaid
-flowchart LR
-    U["Browser (Storefront & Admin UI)<br/>HTML5 / Modern Mobility CSS / JS + Chart.js"] -->|HTTP + CSRF Token| F["Flask Application Factory<br/>(app/__init__.py)"]
-
-    subgraph Blueprints["Modular Blueprints & Auth"]
-        PUB["public_bp<br/>/, /fleet, /cars/&lt;id&gt;, /locations"]
-        AUTH["auth_bp<br/>/login, /signup, /logout, /demo-login"]
-        USR["user_bp (@login_required)<br/>/book, /my-rentals, /profile"]
-        ADM["admin_bp (@admin_required)<br/>/admin/*"]
-        API["api_bp<br/>/api/health, /api/cars, /api/admin/metrics"]
-    end
-
-    F --> Blueprints
-    Blueprints --> REPO["Repository & Transaction Layer<br/>(app/db/repositories.py)"]
-    REPO --> DBM["Hybrid DatabaseManager<br/>(app/db/connection.py)"]
-
-    DBM -->|DB_MODE=auto / oracle| ORA[("Oracle Database 19c<br/>(oracledb Thin Driver)")]
-    DBM -->|Fallback / DB_MODE=sqlite| SQL[("SQLite Demo DB<br/>(instance/apexdrive_demo.db)")]
-```
-
----
-
 ## 9-Table Relational Schema
 
 All business entities and application accounts live in 9 normalized tables with enforced primary keys, foreign keys, `UNIQUE` constraints, and `CHECK` validations:
@@ -53,19 +27,6 @@ All business entities and application accounts live in 9 normalized tables with 
 | **`PAYMENT`** | `PAYMENT_ID` | `PAYMENT_DATE`, `PAYMENT_AMOUNT`, `PAYMENT_METHOD`, `RENTAL_ID` (FK &rarr; `RENTAL_AGREEMENT`) |
 | **`MAINTENANCE`** | `MAINTENANCE_ID` | `CAR_ID` (FK &rarr; `CAR`), `MAINTENANCE_DATE`, `DESCRIPTION`, `COST` |
 | **`APP_USER`** | `USER_ID` | `EMAIL` (UNIQUE), `PASSWORD_HASH`, `ROLE` (`customer` \| `admin`), `CUSTOMER_ID` (FK &rarr; `CUSTOMER`), `EMPLOYEE_ID` (FK &rarr; `STAFF`), `CREATED_AT` |
-
----
-
-## Hybrid Oracle 19c / SQLite Adapter
-
-The persistence layer (`app/db/connection.py` & `app/db/migrations.py`) eliminates vendor lock-in while preserving strict relational parity:
-
-- **`DB_MODE=auto` (Default)**: Probes the configured Oracle 19c instance (`tcp_connect_timeout=3`). On success, runs against **Oracle 19c Live** (`db_badge.label = "Oracle 19c Live"`). If the Oracle host or VPN is unreachable, it cleanly falls back to **SQLite Demo** (`db_badge.label = "SQLite Demo"`) and records `fallback_reason`.
-- **`DB_MODE=oracle` / `DB_MODE=sqlite`**: Explicitly pins the backend for deterministic testing or production deployment.
-- **Dialect Normalization**: `DatabaseManager` exposes `date_param()`, `next_id()` (Oracle `SEQ_*.NEXTVAL` vs. SQLite `MAX(pk) + 1`), `rows_to_dicts()` (normalizing column keys to lowercase and dates to `YYYY-MM-DD`), and `is_integrity_error()`.
-- **Idempotent Migrations**: Running `py -3.11 -m app.db.migrations --target both` safely creates missing tables, columns, Oracle sequences, and seed records without duplicating data or overwriting live edits.
-
----
 
 ## Features
 
@@ -89,57 +50,8 @@ The persistence layer (`app/db/connection.py` & `app/db/migrations.py`) eliminat
 - **Password Hashing & RBAC**: `werkzeug.security` hashed passwords in `APP_USER` with `@login_required` and `@admin_required` route guards.
 - **Parameterized SQL**: 100% named bind parameters (`:param`) across all queries.
 
----
 
-## Quickstart
 
-### 1. Prerequisites
-- Python **3.11**
-- Optional: Access to an Oracle 19c database (otherwise SQLite Demo mode runs automatically with zero setup)
-
-### 2. Install Dependencies
-```powershell
-py -3.11 -m pip install -r requirements.txt
-```
-
-### 3. Configure Environment
-Copy `.env.example` to `.env` and adjust `DB_MODE`, Oracle credentials, or `SECRET_KEY` as needed (defaults to `DB_MODE=auto` with local SQLite fallback at `instance/apexdrive_demo.db`):
-```powershell
-Copy-Item .env.example .env
-```
-
-### 4. Initialize / Verify Database Migrations (Optional)
-```powershell
-py -3.11 -m app.db.migrations --target sqlite
-```
-*(Or `--target oracle` / `--target both` when connected to Oracle 19c.)*
-
-### 5. Run the Application
-```powershell
-py -3.11 run.py
-```
-Open **http://127.0.0.1:5000** in your browser. The active backend pill in the navbar and admin topbar displays either **`Oracle 19c Live`** or **`SQLite Demo`**.
-
----
-
-## Demo Credentials
-
-The login page (`/login`) provides both manual credential sign-in and 1-click demo login buttons:
-
-| Role | Name | Email | Password |
-| :--- | :--- | :--- | :--- |
-| **Customer** | Alice Thompson | `alice.t@email.com` | `Customer123!` |
-| **Admin (Manager)** | Olivia Martinez | `olivia.m@apexdrive.com` | `Admin123!` |
-
----
-
-## Running Tests
-
-Run the full automated `unittest` suite against isolated temporary SQLite databases:
-
-```powershell
-py -3.11 -m unittest discover -s tests -v
-```
 
 You can also inspect runtime health and table counts via JSON:
 ```text
