@@ -524,18 +524,8 @@ img {
 }
 
 @media (max-width: 560px) {
-  .floating-search-bar {
-    padding: 0.95rem 1rem;
-    border-radius: 18px;
-  }
   .floating-search-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.7rem;
-  }
-  .floating-search-form > button[type="submit"] {
-    grid-column: 1 / -1;
-    width: 100%;
-    height: 44px !important;
+    grid-template-columns: 1fr;
   }
 }
 
