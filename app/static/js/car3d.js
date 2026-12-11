@@ -74,8 +74,8 @@ function createContactShadowTexture(image) {
         // Remove near-white backdrop & feather smoothly to 0 before plane edges so zero rectangle ever shows
         const rawAlpha = luma >= 0.92 ? 0 : (0.92 - luma) / 0.92;
         const edgeDist = Math.hypot(nx, ny);
-        const edgeFade = Math.max(0, Math.min(1, (0.96 - edgeDist) / 0.28));
-        const alpha = Math.max(0, Math.min(255, Math.round(rawAlpha * edgeFade * 240)));
+        const edgeFade = Math.max(0, Math.min(1, (0.95 - edgeDist) / 0.35));
+        const alpha = Math.max(0, Math.min(255, Math.round(rawAlpha * edgeFade * 225)));
 
         pixels[idx] = 20;
         pixels[idx + 1] = 20;
@@ -184,32 +184,32 @@ function initShowroom() {
     }
   );
 
-  // 3-point Apple studio lighting
-  const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
-  keyLight.position.set(5.5, 9.0, 4.5);
+  // 3-point Apple studio lighting (overhead softbox keeps shadow centered beneath chassis)
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.35);
+  keyLight.position.set(1.6, 12.5, 1.8);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.left = -5.5;
-  keyLight.shadow.camera.right = 5.5;
-  keyLight.shadow.camera.top = 5.5;
-  keyLight.shadow.camera.bottom = -5.5;
+  keyLight.shadow.camera.left = -7;
+  keyLight.shadow.camera.right = 7;
+  keyLight.shadow.camera.top = 7;
+  keyLight.shadow.camera.bottom = -7;
   keyLight.shadow.camera.near = 1;
-  keyLight.shadow.camera.far = 25;
+  keyLight.shadow.camera.far = 30;
   keyLight.shadow.bias = -0.0004;
-  keyLight.shadow.radius = 5;
+  keyLight.shadow.radius = 8;
   scene.add(keyLight);
 
-  const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.9);
+  const fillLight = new THREE.DirectionalLight(0xeef4ff, 0.95);
   fillLight.position.set(-6, 4.5, -4);
   scene.add(fillLight);
 
-  const rimLight = new THREE.DirectionalLight(0xfff6eb, 0.7);
+  const rimLight = new THREE.DirectionalLight(0xfff6eb, 0.75);
   rimLight.position.set(0, 3.5, -7);
   scene.add(rimLight);
 
   // Telephoto studio camera & responsive non-clipping 360° turntable orbit
   const camera = new THREE.PerspectiveCamera(32, initialWidth / initialHeight, 0.1, 100);
-  camera.position.set(3.9, 1.18, 4.1);
+  camera.position.set(4.0, 1.2, 4.2);
 
   const controls = new OrbitControls(camera, canvas);
   controls.target.set(0, 0.44, 0.05);
@@ -221,8 +221,8 @@ function initShowroom() {
   controls.enablePan = false;
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.75;
-  controls.minPolarAngle = Math.PI / 3.8;
-  controls.maxPolarAngle = Math.PI / 2.08;
+  controls.minPolarAngle = Math.PI / 9;
+  controls.maxPolarAngle = Math.PI / 2.05;
 
   const orbitDir = new THREE.Vector3();
   function updateCameraFraming(aspectRatio) {
@@ -231,13 +231,13 @@ function initShowroom() {
     const tanHalfH = tanHalfV * safeAspect;
     const boundingRadius = 2.15;
     const idealDist = Math.max(
-      4.95,
-      (boundingRadius / tanHalfH) * 1.02,
-      (boundingRadius / tanHalfV) * 0.72
+      5.1,
+      (boundingRadius / tanHalfH) * 1.04,
+      (boundingRadius / tanHalfV) * 0.76
     );
     orbitDir.copy(camera.position).sub(controls.target);
     if (orbitDir.lengthSq() < 1e-6) {
-      orbitDir.set(3.9, 0.74, 4.05);
+      orbitDir.set(4.0, 0.76, 4.15);
     }
     orbitDir.normalize();
     camera.position.copy(controls.target).addScaledVector(orbitDir, idealDist);
@@ -250,8 +250,8 @@ function initShowroom() {
 
   // Seamless shadow-catching studio floor
   const shadowFloor = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 24),
-    new THREE.ShadowMaterial({ opacity: 0.16, color: 0x1d1d1f })
+    new THREE.PlaneGeometry(40, 40),
+    new THREE.ShadowMaterial({ opacity: 0.1, color: 0x1d1d1f })
   );
   shadowFloor.rotation.x = -Math.PI / 2;
   shadowFloor.position.y = 0;
@@ -321,8 +321,9 @@ function initShowroom() {
   const aoMaterial = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.78,
     depthWrite: false,
+    side: THREE.FrontSide,
   });
 
   const textureLoader = new THREE.TextureLoader();
@@ -384,7 +385,7 @@ function initShowroom() {
       });
 
       const shadowPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4),
+        new THREE.PlaneGeometry(3.2, 5.8),
         aoMaterial
       );
       shadowPlane.rotation.x = -Math.PI / 2;

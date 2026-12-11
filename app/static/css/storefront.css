@@ -344,7 +344,7 @@ img {
 
 .keynote-hero {
   background: linear-gradient(180deg, #F5F5F7 0%, #FFFFFF 100%);
-  padding: 3rem 0 1.25rem;
+  padding: 3rem 0 3rem;
   text-align: center;
   border-bottom: 1px solid var(--hairline);
   overflow: visible;
@@ -397,9 +397,9 @@ img {
   z-index: 1;
   width: 100%;
   max-width: none;
-  height: clamp(380px, 50vw, 620px);
+  height: clamp(380px, 48vw, 580px);
   min-height: 380px;
-  margin: 0;
+  margin: 0 0 0.75rem;
   cursor: grab;
   user-select: none;
 }
@@ -410,11 +410,11 @@ img {
 
 @media (max-width: 720px) {
   .keynote-hero {
-    padding: 2rem 0 1rem;
+    padding: 2rem 0 2.25rem;
   }
   #hero-car-stage {
-    height: 390px;
-    margin: -0.25rem 0 0;
+    height: 380px;
+    margin: -0.25rem 0 0.75rem;
   }
 }
 
