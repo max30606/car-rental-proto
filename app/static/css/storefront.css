@@ -51,6 +51,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -63,6 +64,7 @@ body {
   color: var(--ink-primary);
   background-color: var(--bg-white);
   min-height: 100vh;
+  overflow-x: clip;
   display: flex;
   flex-direction: column;
 }
@@ -216,9 +218,7 @@ img {
 
 .nav-mobile-panel {
   display: none;
-  background: rgba(255, 255, 255, 0.97);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  background: var(--bg-white);
   border-bottom: 1px solid var(--hairline);
   padding: 1rem 1.5rem 1.25rem;
 }
@@ -344,9 +344,16 @@ img {
 
 .keynote-hero {
   background: linear-gradient(180deg, #F5F5F7 0%, #FFFFFF 100%);
-  padding: 3.75rem 0 3.25rem;
+  padding: 3.5rem 0 3.25rem;
   text-align: center;
   border-bottom: 1px solid var(--hairline);
+  overflow: visible;
+}
+
+.keynote-head,
+.keynote-foot {
+  position: relative;
+  z-index: 2;
 }
 
 .keynote-eyebrow {
@@ -357,7 +364,7 @@ img {
 }
 
 .keynote-title {
-  font-size: clamp(2.75rem, 5.5vw, 4.4rem);
+  font-size: clamp(2.4rem, 5.5vw, 4.4rem);
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -366,7 +373,7 @@ img {
 }
 
 .keynote-subtitle {
-  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-size: clamp(1rem, 1.8vw, 1.25rem);
   font-weight: 400;
   color: var(--ink-secondary);
   max-width: 680px;
@@ -378,19 +385,21 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.35rem;
+  gap: 1.25rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
 }
 
-/* Seamless 3D Stage */
+/* Full-Bleed Floating 3D Stage (Zero Clipping Box) */
 
 #hero-car-stage {
   position: relative;
+  z-index: 1;
   width: 100%;
-  max-width: 1180px;
-  height: 520px;
-  margin: 0 auto;
+  max-width: none;
+  height: clamp(320px, 44vw, 540px);
+  min-height: 320px;
+  margin: 0;
   cursor: grab;
   user-select: none;
 }
@@ -400,8 +409,12 @@ img {
 }
 
 @media (max-width: 720px) {
+  .keynote-hero {
+    padding: 2.25rem 0 2.5rem;
+  }
   #hero-car-stage {
-    height: 340px;
+    height: 320px;
+    margin: -0.25rem 0;
   }
 }
 
@@ -511,8 +524,18 @@ img {
 }
 
 @media (max-width: 560px) {
+  .floating-search-bar {
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+  }
   .floating-search-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .floating-search-form > button[type="submit"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 44px !important;
   }
 }
 
@@ -761,8 +784,20 @@ img {
 }
 
 @media (max-width: 640px) {
+  .filter-panel {
+    padding: 1rem;
+  }
   .filter-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .filter-grid > .form-group:first-child,
+  .filter-grid > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .filter-grid > div:last-child > * {
+    flex: 1;
+    min-height: 44px;
   }
 }
 
@@ -1303,3 +1338,73 @@ img {
 .mb-1 { margin-bottom: 0.5rem; }
 .mb-2 { margin-bottom: 1rem; }
 .mb-3 { margin-bottom: 1.5rem; }
+
+/* ==========================================================================
+   Mobile Polish & Touch Targets (<= 768px & <= 480px)
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  .form-group {
+    min-width: 0;
+  }
+  .form-control,
+  .form-select {
+    font-size: 16px;
+    min-height: 44px;
+    height: 44px;
+    min-width: 0;
+  }
+  .form-select {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .btn,
+  .nav-mobile-panel .apple-nav-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .nav-mobile-panel .apple-nav-link {
+    display: flex;
+    padding: 0.45rem 0.25rem;
+    font-size: 15px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .section {
+    padding: 2.75rem 0;
+  }
+  .studio-header {
+    padding: 2.1rem 0 1.75rem;
+    margin-bottom: 1.75rem;
+  }
+  .auth-shell {
+    margin: 1.75rem auto;
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding: 0 1rem;
+  }
+  .card-padded,
+  .demo-box {
+    padding: 1.15rem;
+  }
+  .car-card-body {
+    padding: 1.15rem;
+  }
+  .spec-grid {
+    gap: 0.65rem;
+  }
+  .spec-box {
+    padding: 0.75rem 0.85rem;
+  }
+  .keynote-actions {
+    gap: 0.85rem;
+  }
+  .keynote-actions .btn-lg {
+    width: 100%;
+  }
+}

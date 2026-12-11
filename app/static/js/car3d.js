@@ -55,22 +55,33 @@ function showFallback(stage, message = '3D preview unavailable') {
 function createContactShadowTexture(image) {
   try {
     const canvas = document.createElement('canvas');
-    canvas.width = image.naturalWidth || image.width;
-    canvas.height = image.naturalHeight || image.height;
+    const w = (canvas.width = image.naturalWidth || image.width);
+    const h = (canvas.height = image.naturalHeight || image.height);
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
     ctx.drawImage(image, 0, 0);
-    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const imgData = ctx.getImageData(0, 0, w, h);
     const pixels = imgData.data;
 
-    for (let i = 0; i < pixels.length; i += 4) {
-      const luma = (pixels[i] * 0.299 + pixels[i + 1] * 0.587 + pixels[i + 2] * 0.114) / 255;
-      const alpha = Math.max(0, Math.min(255, Math.round((1 - luma) * 255)));
-      pixels[i] = 20;
-      pixels[i + 1] = 20;
-      pixels[i + 2] = 24;
-      pixels[i + 3] = alpha;
+    for (let y = 0; y < h; y += 1) {
+      const ny = (y / (h - 1)) * 2 - 1;
+      for (let x = 0; x < w; x += 1) {
+        const nx = (x / (w - 1)) * 2 - 1;
+        const idx = (y * w + x) * 4;
+        const luma = (pixels[idx] * 0.299 + pixels[idx + 1] * 0.587 + pixels[idx + 2] * 0.114) / 255;
+
+        // Remove near-white backdrop & feather smoothly to 0 before plane edges so zero rectangle ever shows
+        const rawAlpha = luma >= 0.92 ? 0 : (0.92 - luma) / 0.92;
+        const edgeDist = Math.hypot(nx, ny);
+        const edgeFade = Math.max(0, Math.min(1, (0.96 - edgeDist) / 0.28));
+        const alpha = Math.max(0, Math.min(255, Math.round(rawAlpha * edgeFade * 240)));
+
+        pixels[idx] = 20;
+        pixels[idx + 1] = 20;
+        pixels[idx + 2] = 24;
+        pixels[idx + 3] = alpha;
+      }
     }
 
     ctx.putImageData(imgData, 0, 0);
@@ -120,6 +131,7 @@ function initShowroom() {
   canvas.style.width = '100%';
   canvas.style.height = '100%';
   canvas.style.display = 'block';
+  canvas.style.touchAction = 'pan-y';
   canvas.style.cursor = 'grab';
   canvas.setAttribute('aria-label', 'Interactive 3D Showroom GT');
   stage.prepend(canvas);
@@ -177,10 +189,10 @@ function initShowroom() {
   keyLight.position.set(5.5, 9.0, 4.5);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.left = -4;
-  keyLight.shadow.camera.right = 4;
-  keyLight.shadow.camera.top = 4;
-  keyLight.shadow.camera.bottom = -4;
+  keyLight.shadow.camera.left = -5.5;
+  keyLight.shadow.camera.right = 5.5;
+  keyLight.shadow.camera.top = 5.5;
+  keyLight.shadow.camera.bottom = -5.5;
   keyLight.shadow.camera.near = 1;
   keyLight.shadow.camera.far = 25;
   keyLight.shadow.bias = -0.0004;
@@ -195,12 +207,12 @@ function initShowroom() {
   rimLight.position.set(0, 3.5, -7);
   scene.add(rimLight);
 
-  // Telephoto studio camera & weighty turntable orbit
+  // Telephoto studio camera & responsive non-clipping 360° turntable orbit
   const camera = new THREE.PerspectiveCamera(32, initialWidth / initialHeight, 0.1, 100);
-  camera.position.set(4.4, 1.35, 4.6);
+  camera.position.set(4.55, 1.38, 4.75);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 0.48, 0.1);
+  controls.target.set(0, 0.45, 0.05);
   controls.enableDamping = true;
   controls.dampingFactor = 0.045;
   controls.enableRotate = true;
@@ -209,9 +221,32 @@ function initShowroom() {
   controls.enablePan = false;
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.75;
-  controls.minPolarAngle = Math.PI / 3.5;
+  controls.minPolarAngle = Math.PI / 3.8;
   controls.maxPolarAngle = Math.PI / 2.08;
-  controls.update();
+
+  const orbitDir = new THREE.Vector3();
+  function updateCameraFraming(aspectRatio) {
+    const safeAspect = Math.max(aspectRatio, 0.55);
+    const tanHalfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const tanHalfH = tanHalfV * safeAspect;
+    const boundingRadius = 2.65;
+    const idealDist = Math.max(
+      6.4,
+      (boundingRadius / tanHalfH) * 1.12,
+      (boundingRadius / tanHalfV) * 0.85
+    );
+    orbitDir.copy(camera.position).sub(controls.target);
+    if (orbitDir.lengthSq() < 1e-6) {
+      orbitDir.set(4.55, 0.93, 4.7);
+    }
+    orbitDir.normalize();
+    camera.position.copy(controls.target).addScaledVector(orbitDir, idealDist);
+    controls.minDistance = idealDist;
+    controls.maxDistance = idealDist;
+    controls.update();
+  }
+
+  updateCameraFraming(initialWidth / initialHeight);
 
   // Seamless shadow-catching studio floor
   const shadowFloor = new THREE.Mesh(
@@ -372,8 +407,10 @@ function initShowroom() {
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     if (!width || !height) return;
-    camera.aspect = width / height;
+    const aspect = width / height;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
+    updateCameraFraming(aspect);
     renderer.setSize(width, height, false);
   }
 

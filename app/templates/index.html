@@ -13,7 +13,7 @@
 
 {% block content %}
 <section class="keynote-hero">
-  <div class="container">
+  <div class="container keynote-head">
     <p class="keynote-eyebrow">ApexDrive New Jersey</p>
     <h1 class="keynote-title">Driving, refined.</h1>
     <p class="keynote-subtitle">
@@ -24,11 +24,13 @@
       <a href="{{ url_for('public.fleet') }}" class="btn btn-primary btn-lg">Explore Fleet</a>
       <a href="{{ url_for('public.locations') }}" class="link-arrow">View Locations ›</a>
     </div>
+  </div>
 
-    <div id="hero-car-stage">
-      <div id="car3d-loader">Loading 3D view…</div>
-    </div>
+  <div id="hero-car-stage">
+    <div id="car3d-loader">Loading 3D view…</div>
+  </div>
 
+  <div class="container keynote-foot">
     <p class="stage-hint">Click and drag to rotate 360°</p>
 
     <div class="floating-search-bar">
