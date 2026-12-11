@@ -29,50 +29,6 @@
   <div id="hero-car-stage">
     <div id="car3d-loader">Loading 3D view…</div>
   </div>
-
-  <div class="container keynote-foot">
-    <p class="stage-hint">Click and drag to rotate 360°</p>
-
-    <div class="floating-search-bar">
-      <form method="get" action="{{ url_for('public.fleet') }}" class="floating-search-form">
-        <div class="form-group" style="margin:0;">
-          <label for="hero-branch" class="form-label">Location</label>
-          <select id="hero-branch" name="branch_id" class="form-select">
-            <option value="">All NJ Locations</option>
-            {% for branch in branches %}
-              <option value="{{ branch.branch_id }}">{{ branch.branch_city }} ({{ branch.available_car_count }} available)</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group" style="margin:0;">
-          <label for="hero-category" class="form-label">Category</label>
-          <select id="hero-category" name="category" class="form-select">
-            <option value="">All Categories</option>
-            {% for cat in filter_options.categories %}
-              <option value="{{ cat }}">{{ cat }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group" style="margin:0;">
-          <label for="hero-status" class="form-label">Availability</label>
-          <select id="hero-status" name="status" class="form-select">
-            <option value="">Any Status</option>
-            <option value="Available" selected>Available</option>
-            <option value="Rented">Rented</option>
-          </select>
-        </div>
-
-        <div class="form-group" style="margin:0;">
-          <label for="hero-search" class="form-label">Keyword</label>
-          <input type="text" id="hero-search" name="search" class="form-control" placeholder="Model, brand, or city...">
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="height: 40px;">Search</button>
-      </form>
-    </div>
-  </div>
 </section>
 
 <section class="section">

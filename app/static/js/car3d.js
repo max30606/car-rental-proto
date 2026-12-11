@@ -209,10 +209,10 @@ function initShowroom() {
 
   // Telephoto studio camera & responsive non-clipping 360° turntable orbit
   const camera = new THREE.PerspectiveCamera(32, initialWidth / initialHeight, 0.1, 100);
-  camera.position.set(4.55, 1.38, 4.75);
+  camera.position.set(3.9, 1.18, 4.1);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 0.45, 0.05);
+  controls.target.set(0, 0.44, 0.05);
   controls.enableDamping = true;
   controls.dampingFactor = 0.045;
   controls.enableRotate = true;
@@ -229,15 +229,15 @@ function initShowroom() {
     const safeAspect = Math.max(aspectRatio, 0.55);
     const tanHalfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const tanHalfH = tanHalfV * safeAspect;
-    const boundingRadius = 2.65;
+    const boundingRadius = 2.15;
     const idealDist = Math.max(
-      6.4,
-      (boundingRadius / tanHalfH) * 1.12,
-      (boundingRadius / tanHalfV) * 0.85
+      4.95,
+      (boundingRadius / tanHalfH) * 1.02,
+      (boundingRadius / tanHalfV) * 0.72
     );
     orbitDir.copy(camera.position).sub(controls.target);
     if (orbitDir.lengthSq() < 1e-6) {
-      orbitDir.set(4.55, 0.93, 4.7);
+      orbitDir.set(3.9, 0.74, 4.05);
     }
     orbitDir.normalize();
     camera.position.copy(controls.target).addScaledVector(orbitDir, idealDist);
