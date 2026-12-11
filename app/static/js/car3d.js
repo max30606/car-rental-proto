@@ -224,29 +224,34 @@ function initShowroom() {
   controls.minPolarAngle = Math.PI / 9;
   controls.maxPolarAngle = Math.PI / 2.05;
 
-  const orbitDir = new THREE.Vector3();
-  function updateCameraFraming(aspectRatio) {
+  let currentAspect = initialWidth / initialHeight;
+
+  function computeTargetDistance(aspectRatio, polarAngle) {
     const safeAspect = Math.max(aspectRatio, 0.55);
     const tanHalfV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     const tanHalfH = tanHalfV * safeAspect;
-    const boundingRadius = 2.15;
-    const idealDist = Math.max(
-      5.1,
-      (boundingRadius / tanHalfH) * 1.04,
-      (boundingRadius / tanHalfV) * 0.76
-    );
+    const projHalfV = 2.42 * Math.cos(polarAngle) + 0.85 * Math.sin(polarAngle);
+    const distV = (projHalfV / tanHalfV) * 1.14;
+    const distH = (2.38 / tanHalfH) * 1.1;
+    return Math.max(5.05, distV, distH);
+  }
+
+  const orbitDir = new THREE.Vector3();
+  let currentDist = computeTargetDistance(currentAspect, controls.getPolarAngle());
+
+  function applyCameraDistance(dist) {
     orbitDir.copy(camera.position).sub(controls.target);
     if (orbitDir.lengthSq() < 1e-6) {
       orbitDir.set(4.0, 0.76, 4.15);
     }
     orbitDir.normalize();
-    camera.position.copy(controls.target).addScaledVector(orbitDir, idealDist);
-    controls.minDistance = idealDist;
-    controls.maxDistance = idealDist;
+    camera.position.copy(controls.target).addScaledVector(orbitDir, dist);
+    controls.minDistance = dist;
+    controls.maxDistance = dist;
     controls.update();
   }
 
-  updateCameraFraming(initialWidth / initialHeight);
+  applyCameraDistance(currentDist);
 
   // Seamless shadow-catching studio floor
   const shadowFloor = new THREE.Mesh(
@@ -408,10 +413,11 @@ function initShowroom() {
     const width = stage.clientWidth;
     const height = stage.clientHeight;
     if (!width || !height) return;
-    const aspect = width / height;
-    camera.aspect = aspect;
+    currentAspect = width / height;
+    camera.aspect = currentAspect;
     camera.updateProjectionMatrix();
-    updateCameraFraming(aspect);
+    currentDist = computeTargetDistance(currentAspect, controls.getPolarAngle());
+    applyCameraDistance(currentDist);
     renderer.setSize(width, height, false);
   }
 
@@ -422,10 +428,19 @@ function initShowroom() {
   }
   window.addEventListener('resize', handleResize);
 
+  let lastTime = performance.now();
   let animationFrameId = 0;
 
-  function renderFrame() {
+  function renderFrame(now) {
     animationFrameId = requestAnimationFrame(renderFrame);
+    const delta = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    const targetDist = computeTargetDistance(currentAspect, controls.getPolarAngle());
+    currentDist += (targetDist - currentDist) * Math.min(1, delta * 9);
+    controls.minDistance = currentDist;
+    controls.maxDistance = currentDist;
+
     controls.update();
     renderer.render(scene, camera);
   }
